@@ -145,6 +145,11 @@ def parse_ucis(path: str | Path) -> dict:
         if tag == "cgid":
             current_group = element.attrib.get("cgName") or element.attrib.get("name") or current_group
 
+        if tag in {"cginstance", "covergroupinstance", "covergroupcoverage"}:
+            group_id = next((child for child in element if _local(child.tag) == "cgid"), None)
+            if group_id is not None:
+                current_group = group_id.attrib.get("cgName") or group_id.attrib.get("name") or current_group
+
         next_parts = path_parts
         if tag in {"instancecoverage", "cginstance", "covergroupcoverage", "covergroupinstance"}:
             name = element.attrib.get("name") or element.attrib.get("instanceName") or tag
@@ -273,7 +278,7 @@ def _map_points(parsed: dict, static: StaticEvidence, mapping_path: Path | None)
 
 
 def _coverage_rows(mapped: list[dict]) -> list[dict[str, str]]:
-    grouped: dict[tuple[str, str], dict[tuple[str, str, str, str], dict]] = defaultdict(dict)
+    grouped: dict[tuple[str, str], dict[tuple[str, str, str, str, str, str, str], dict]] = defaultdict(dict)
     paths: dict[tuple[str, str], set[str]] = defaultdict(set)
     files: dict[tuple[str, str], set[str]] = defaultdict(set)
     lines: dict[tuple[str, str], set[str]] = defaultdict(set)
@@ -291,6 +296,9 @@ def _coverage_rows(mapped: list[dict]) -> list[dict[str, str]]:
             key = (
                 str(point.get("source_file") or ""),
                 str(point.get("source_line") or ""),
+                str(point.get("covergroup") or ""),
+                point["kind"],
+                point["name"],
                 bin_info["name"],
                 bin_info["type"],
             )
