@@ -177,8 +177,11 @@ Verilator because Icarus does not implement that coverage syntax.
 - `.veriforge/source-index.json` — source hashes and parser-backed design-unit inventory.
 - `.veriforge/coverage-ucis.csv` — normalized UCIS measurements used by analysis.
 - `.veriforge/ucis-import.json` — UCIS source provenance, mappings, and unmatched points.
-- `logs/<simulator>.log` — compiler and simulation output.
-- `logs/<simulator>-<case>.log` — per-case regression output.
+- `logs/<simulator>.log` — latest compiler and simulation output.
+- `logs/<simulator>-<case>.log` — latest output for a regression case.
+- `.veriforge/logs/<transcript-sha256>.log` — archived transcript referenced by
+  each new history row. Identical transcripts share one archive. History rows
+  created by older versions still refer to the then-current latest-log aliases.
 - `waveform.vcd` — traced signals when the testbench enables `$dumpvars`.
 - `.veriforge/regression/<case>/waveform.vcd` — per-case regression waveform.
 
