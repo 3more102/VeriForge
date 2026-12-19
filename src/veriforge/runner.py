@@ -73,6 +73,7 @@ def _archive_log(directory: Path, text: str) -> Path:
                 temporary.unlink(missing_ok=True)
     return destination
 
+
 def _write_result(project: Project, result: dict, combined_log: str) -> None:
     state_dir = project.root / ".veriforge"
     logs_dir = project.root / "logs"
