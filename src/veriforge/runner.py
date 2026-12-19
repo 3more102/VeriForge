@@ -144,6 +144,7 @@ def _run_adapter(
     run_cwd.mkdir(parents=True, exist_ok=True)
     timeout = project.timeout_seconds
     output_chunks: list[str] = []
+    simulation_output = ""
     compile_code: int | None = None
     run_code: int | None = None
     message: str | None = None
@@ -191,11 +192,17 @@ def _run_adapter(
                 check=False,
             )
             compile_code = compiled.returncode
-            output_chunks.append(_as_text(compiled.stdout))
+            build_output = _as_text(compiled.stdout)
+            output_chunks.append(build_output)
+            if combined_compile_and_run:
+                simulation_output = build_output
         except subprocess.TimeoutExpired as exc:
             compile_code = 124
             message = f"{simulator} build exceeded timeout of {timeout} seconds."
-            output_chunks.append(_as_text(exc.stdout) + "\n" + message + "\n")
+            build_output = _as_text(exc.stdout)
+            output_chunks.append(build_output + "\n" + message + "\n")
+            if combined_compile_and_run:
+                simulation_output = build_output
         except OSError as exc:
             compile_code = 127
             message = f"Could not start {simulator} compiler: {exc}"
@@ -225,18 +232,21 @@ def _run_adapter(
                     check=False,
                 )
                 run_code = ran.returncode
-                output_chunks.append(_as_text(ran.stdout))
+                simulation_output = _as_text(ran.stdout)
+                output_chunks.append(simulation_output)
             except subprocess.TimeoutExpired as exc:
                 run_code = 124
                 message = f"Simulation exceeded timeout of {timeout} seconds."
-                output_chunks.append(_as_text(exc.stdout) + "\n" + message + "\n")
+                simulation_output = _as_text(exc.stdout)
+                output_chunks.append(simulation_output + "\n" + message + "\n")
             except OSError as exc:
                 run_code = 127
                 message = f"Could not start the {simulator} simulation: {exc}"
                 output_chunks.append(message + "\n")
 
     log = "".join(output_chunks)
-    tests = parse_test_markers(log)
+    # Keep the complete transcript for diagnostics, not as simulation evidence.
+    tests = parse_test_markers(simulation_output)
     status, evaluation_message = evaluate_run(compile_code, run_code, tests)
     if message is None:
         message = evaluation_message

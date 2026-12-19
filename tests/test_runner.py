@@ -119,6 +119,34 @@ class RunnerTests(unittest.TestCase):
             self.assertIn("1/1 tests passed", output.getvalue())
             self.assertIn("[case_a] seed=1", output.getvalue())
 
+    def test_only_runtime_markers_count_in_split_stages(self):
+        cases = [
+            ("VFTEST: compile_note PASS\n", "no tests executed\n", "failed", []),
+            ("VFTEST: smoke FAIL\n", "VFTEST: sanity PASS\n", "passed", ["sanity"]),
+            ("VFTEST: compile_note PASS\n", "VFTEST: smoke FAIL\n", "failed", ["smoke"]),
+        ]
+        for diagnostic, runtime_output, expected_status, expected_ids in cases:
+            with self.subTest(expected_status=expected_status, diagnostic=diagnostic,
+                              runtime_output=runtime_output), tempfile.TemporaryDirectory() as directory:
+                root = _init_project(Path(directory) / "demo")
+                project = load_project(root)
+
+                def fake_run(command, **kwargs):
+                    if Path(command[0]).name == "verilator":
+                        (root / ".veriforge/build/Vtb_top").write_text("fake executable")
+                        return CompletedProcess(command, 0, diagnostic)
+                    return CompletedProcess(command, 0, runtime_output)
+
+                with patch("veriforge.runner.shutil.which", return_value="/tools/verilator"), \
+                     patch("veriforge.runner.subprocess.run", side_effect=fake_run):
+                    code, result = run_verilator(project)
+
+                self.assertEqual(result["status"], expected_status)
+                self.assertEqual(code, 0 if expected_status == "passed" else 1)
+                self.assertEqual([item["id"] for item in result["tests"]], expected_ids)
+                self.assertEqual(list_runs(root)[0]["test_count"], len(expected_ids))
+                self.assertIn(diagnostic, (root / "logs/verilator.log").read_text())
+
     def test_missing_verilator_is_recorded_as_blocked(self):
         with tempfile.TemporaryDirectory() as directory:
             root = _init_project(Path(directory) / "demo")
