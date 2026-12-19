@@ -430,6 +430,7 @@ def _command_history(args: argparse.Namespace) -> int:
         )
         if run.get("message"):
             print(f"  {run['message']}")
+        print(f"  Log: {project.root / run['log_path']}")
     return 0
 
 
