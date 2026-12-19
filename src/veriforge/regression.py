@@ -17,6 +17,7 @@ from .runner import run_simulation
 _CASE_NAME = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.-]*$")
 _MAX_CASES = 256
 _MAX_SEED = 2**32 - 1
+_SEED_PLUSARG = "+veriforge_seed"
 
 
 @dataclass(frozen=True)
@@ -80,9 +81,9 @@ def load_regression(path: Path) -> RegressionManifest:
             for argument in arguments
         ):
             raise ProjectError(f"Regression case {name}: arguments must be non-empty strings")
-        if seed is not None and any(argument.startswith("+veriforge_seed=") for argument in arguments):
+        if any(argument.partition("=")[0] == _SEED_PLUSARG for argument in arguments):
             raise ProjectError(
-                f"Regression case {name}: seed is supplied by the manifest; remove its duplicate plusarg"
+                f"Regression case {name}: {_SEED_PLUSARG} is reserved; set the case's seed field instead"
             )
         cases.append(RegressionCase(name, seed, tuple(arguments)))
 
@@ -107,7 +108,7 @@ def run_regression(project: Project) -> tuple[int, dict]:
         case_project = replace(project, waveform_file=waveform_file)
         arguments = [*case.arguments]
         if case.seed is not None:
-            arguments.append(f"+veriforge_seed={case.seed}")
+            arguments.append(f"{_SEED_PLUSARG}={case.seed}")
         _, result = run_simulation(
             case_project,
             runtime_args=arguments,
