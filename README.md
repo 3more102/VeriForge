@@ -82,9 +82,10 @@ defines = ["SIMULATION=1"]
 ```
 
 `veriforge regress` runs the cases in `regression.toml` in order. Each case can
-provide a `seed` and simulator runtime `arguments`; seeds are passed as
-`+veriforge_seed=<N>`. The testbench must consume that plusarg for the seed to
-affect stimulus. `veriforge init` includes an example that derives two input
+provide a `seed` and simulator runtime `arguments`. Set the seed only with the
+`seed` field: VeriForge records it and passes `+veriforge_seed=<N>` to the simulator.
+The reserved `+veriforge_seed` argument cannot be supplied manually. The
+testbench must consume that plusarg for the seed to affect stimulus. `veriforge init` includes an example that derives two input
 payloads from the selected seed. Every case gets a separate working directory,
 log, and waveform so later cases do not replace earlier evidence.
 
