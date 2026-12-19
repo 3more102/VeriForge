@@ -2,12 +2,14 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import re
 import shutil
 import sqlite3
 import subprocess
+import tempfile
 import time
 from datetime import datetime, timezone
 from pathlib import Path
@@ -54,6 +56,23 @@ def _as_text(output: str | bytes | None) -> str:
     return output
 
 
+def _archive_log(directory: Path, text: str) -> Path:
+    """Store a stable transcript before any history entry can reference it."""
+    payload = text.encode("utf-8")
+    destination = directory / (hashlib.sha256(payload).hexdigest() + ".log")
+    directory.mkdir(parents=True, exist_ok=True)
+    if not destination.is_file():
+        temporary = None
+        try:
+            with tempfile.NamedTemporaryFile(dir=directory, prefix=".log-", delete=False) as output:
+                temporary = Path(output.name)
+                output.write(payload)
+            temporary.replace(destination)
+        finally:
+            if temporary is not None:
+                temporary.unlink(missing_ok=True)
+    return destination
+
 def _write_result(project: Project, result: dict, combined_log: str) -> None:
     state_dir = project.root / ".veriforge"
     logs_dir = project.root / "logs"
@@ -68,8 +87,9 @@ def _write_result(project: Project, result: dict, combined_log: str) -> None:
     log_path = logs_dir / log_name
     log_path.write_text(combined_log, encoding="utf-8")
     try:
+        archived_log = _archive_log(state_dir / "logs", combined_log)
         result["run_id"] = record_run(
-            project.root, result, log_path.relative_to(project.root).as_posix()
+            project.root, result, archived_log.relative_to(project.root).as_posix()
         )
     except (OSError, sqlite3.Error) as exc:
         # Keep the simulation result useful even if local history storage is unavailable.
