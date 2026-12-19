@@ -16,7 +16,7 @@ from .history import record_run
 from .project import Project, ProjectError
 
 
-_VFTEST = re.compile(r"\bVFTEST:\s*([A-Za-z0-9_.:/-]+)\s+(PASS|FAIL)\b(?:\s+(.*))?", re.I)
+_VFTEST = re.compile(r"\bVFTEST:[ \t]*([A-Za-z0-9_.:/-]+)[ \t]+(PASS|FAIL)\b(?:[ \t]+([^\r\n]*))?", re.I)
 
 
 def parse_test_markers(output: str) -> list[dict]:
